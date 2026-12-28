@@ -412,14 +412,20 @@ PluginMain {
             .replace("{suspend}", root.actionTitle(tab, "suspend", "System Suspend"));
     }
 
+    function isPipelineNotice(obj) {
+        try {
+            return typeof obj.text === "string" && obj.text.indexOf(" < ") !== -1 && obj.text.length >= 24;
+        } catch (e) {
+            return false;
+        }
+    }
+
     function patchNotice(tab) {
         if (!tab) return;
         let want = root.noticeText(tab);
         root.collectDescendants(tab, 0, function(obj) {
             try {
-                if (typeof obj.text !== "string" || obj.text.indexOf("<") === -1 || obj.text.length < 24) return;
-                let low = obj.text.toLowerCase();
-                if (low.indexOf("dim") === -1 && low.indexOf("lock") === -1 && low.indexOf("блокир") === -1 && low.indexOf("затемн") === -1 && low.indexOf("экран") === -1) return;
+                if (!root.isPipelineNotice(obj)) return;
                 if (obj.text !== want) obj.text = want;
             } catch (e) {}
         });
@@ -443,11 +449,8 @@ PluginMain {
                     }
                 } catch (e) {}
                 try {
-                    if (typeof obj.text === "string" && obj.text.indexOf("<") !== -1 && obj.text.length >= 24) {
-                        let low = obj.text.toLowerCase();
-                        if (low.indexOf("lock") !== -1 || low.indexOf("блокир") !== -1) {
-                            obj.text = Shell.I18n.t("guide.idle.pipeline_notice", "Order: Dim Screen < Lock Session < Display Off < Suspend. Actions violating this order are excluded.");
-                        }
+                    if (root.isPipelineNotice(obj)) {
+                        obj.text = Shell.I18n.t("guide.idle.pipeline_notice", "Order: Dim Screen < Lock Session < Display Off < Suspend. Actions violating this order are excluded.");
                     }
                 } catch (e) {}
             });

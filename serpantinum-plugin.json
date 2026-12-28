@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "id": "nathant.idle-order",
-  "name": "Idle action order",
+  "name": "@name",
   "version": "1.0.0",
-  "description": "Puts the idle pipeline in Lock Session → Dim Screen → Display Off (DPMS) → System Suspend order, in the Idle settings list and at runtime.",
+  "description": "@description",
   "authors": [
     "Nathant"
   ],
