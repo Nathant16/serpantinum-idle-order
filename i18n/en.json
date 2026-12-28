@@ -5,5 +5,7 @@
   "action_lock": "Lock Session",
   "action_dim": "Dim Screen",
   "action_dpms": "Display Off (DPMS)",
-  "action_suspend": "System Suspend"
+  "action_suspend": "System Suspend",
+  "disabled_notify_title": "Idle action order disabled",
+  "disabled_notify_body": "Restart Serpantinum to restore the stock Idle behavior, and check the Lock/Dim timeouts — the swapped values remain."
 }

@@ -22,6 +22,8 @@ PluginMain {
     property real savedBrightness: -1
     property int tabCards: 0
     property bool cleaning: false
+    property var noticeItem: null
+    property string lastNoticeText: ""
 
     function logInfo(msg) {
         if (root.plugin && root.plugin.log) root.plugin.log.info(String(msg));
@@ -138,6 +140,7 @@ PluginMain {
     // action, while our wrapped handlers enforce the real Lock < Dim < DPMS <
     // Suspend order and the Idle tab cards get their own patched validity.
     function applyIdle() {
+        if (!root.hasShellSettings()) return false;
         let id = Shell.ShellRouter ? Shell.ShellRouter.idleService : null;
         if (!id || !id.defaultIdleSettings) return false;
         if (root.idle !== id) {
@@ -176,10 +179,7 @@ PluginMain {
         let defs = root.defaultSettings();
         let cur = null;
         try { cur = root.plugin.shellSettings.get("idle", null); } catch (e) {}
-        if (!cur || typeof cur !== "object") {
-            try { root.plugin.setSetting("orderMigrated", true); } catch (e) {}
-            return;
-        }
+        if (!cur || typeof cur !== "object") cur = root.clone(defs);
         let actions = Object.assign({}, cur.actions || {});
         let dimAct = Object.assign({}, defs.actions.dim, actions.dim || {});
         let lockAct = Object.assign({}, defs.actions.lock, actions.lock || {});
@@ -299,6 +299,14 @@ PluginMain {
             id.idleSettings = root.clone(cur && typeof cur === "object" ? cur : defs);
             id.allActions = list;
         } catch (e) {}
+        try {
+            if (root.plugin && typeof root.plugin.notify === "function") {
+                root.plugin.notify(
+                    root.t("disabled_notify_title", "Idle action order disabled"),
+                    root.t("disabled_notify_body", "Restart Serpantinum to restore the stock Idle behavior, and check the Lock/Dim timeouts — the swapped values remain.")
+                );
+            }
+        } catch (e) {}
     }
 
     // ---- Idle settings tab UI -------------------------------------------------
@@ -328,6 +336,8 @@ PluginMain {
         if (root.cleaning) return;
         if (!root.guideOpen()) {
             root.idleTab = null;
+            root.noticeItem = null;
+            root.lastNoticeText = "";
             return;
         }
         let mw = Shell.ShellRouter ? Shell.ShellRouter.masterWindow : null;
@@ -335,7 +345,11 @@ PluginMain {
         if (!guide) return;
         let tab = root.findIdleTab(guide, 0);
         if (!tab) return;
-        if (root.idleTab !== tab) root.idleTab = tab;
+        if (root.idleTab !== tab) {
+            root.idleTab = tab;
+            root.noticeItem = null;
+            root.lastNoticeText = "";
+        }
         root.reorderTab(tab);
         root.patchCards(tab);
         root.patchNotice(tab);
@@ -412,21 +426,37 @@ PluginMain {
             .replace("{suspend}", root.actionTitle(tab, "suspend", "System Suspend"));
     }
 
-    function isPipelineNotice(obj) {
+    function shellNoticeText() {
+        let fallback = "Order: Dim Screen < Lock Session < Display Off < Suspend. Actions violating this order are excluded.";
         try {
-            return typeof obj.text === "string" && obj.text.indexOf(" < ") !== -1 && obj.text.length >= 24;
-        } catch (e) {
-            return false;
-        }
+            if (Shell.I18n && Shell.I18n.t) return String(Shell.I18n.t("guide.idle.pipeline_notice", fallback));
+        } catch (e) {}
+        return fallback;
     }
 
     function patchNotice(tab) {
         if (!tab) return;
         let want = root.noticeText(tab);
+        let stock = root.shellNoticeText();
+        if (root.noticeItem) {
+            try {
+                let current = root.noticeItem.text;
+                if (current === stock || current === root.lastNoticeText || current === want) {
+                    if (current !== want) root.noticeItem.text = want;
+                    root.lastNoticeText = want;
+                    return;
+                }
+            } catch (e) {}
+            root.noticeItem = null;
+        }
         root.collectDescendants(tab, 0, function(obj) {
             try {
-                if (!root.isPipelineNotice(obj)) return;
-                if (obj.text !== want) obj.text = want;
+                if (typeof obj.text !== "string") return;
+                if (obj.text === stock) {
+                    if (obj.text !== want) obj.text = want;
+                    root.noticeItem = obj;
+                    root.lastNoticeText = want;
+                }
             } catch (e) {}
         });
     }
@@ -449,13 +479,15 @@ PluginMain {
                     }
                 } catch (e) {}
                 try {
-                    if (root.isPipelineNotice(obj)) {
-                        obj.text = Shell.I18n.t("guide.idle.pipeline_notice", "Order: Dim Screen < Lock Session < Display Off < Suspend. Actions violating this order are excluded.");
+                    if (typeof obj.text === "string" && root.lastNoticeText !== "" && obj.text === root.lastNoticeText) {
+                        obj.text = root.shellNoticeText();
                     }
                 } catch (e) {}
             });
         } catch (e) {}
         root.idleTab = null;
+        root.noticeItem = null;
+        root.lastNoticeText = "";
     }
 
     Ipc {
@@ -480,6 +512,11 @@ PluginMain {
         repeat: true
         running: true
         onTriggered: {
+            if (!root.hasShellSettings()) {
+                root.logWarn("shell-settings permission is not granted; leaving Idle untouched");
+                stop();
+                return;
+            }
             if (root.applyIdle()) stop();
         }
     }
@@ -495,8 +532,8 @@ PluginMain {
     Connections {
         target: Shell.Config
         ignoreUnknownSignals: true
-        function onRawSettingsChanged() { if (root.idle) root.applyIdle(); }
-        function onSettingsLoaded() { if (root.idle) root.applyIdle(); }
+        function onRawSettingsChanged() { if (root.idle && root.hasShellSettings()) root.applyIdle(); }
+        function onSettingsLoaded() { if (root.idle && root.hasShellSettings()) root.applyIdle(); }
     }
 
     Connections {

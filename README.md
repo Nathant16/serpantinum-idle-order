@@ -36,7 +36,11 @@ suspend.
 
 The plugin patches the running Idle service and the Idle settings tab at
 runtime. It does not edit Serpantinum files. Disabling the plugin restores the
-stock Dim → Lock → DPMS → Suspend order and the stock validation.
+stock Dim → Lock → DPMS → Suspend order and validation in the Idle tab, but
+Serpantinum's Idle service keeps the patched action list until the shell is
+restarted — restart Serpantinum after disabling the plugin. The one-time
+swapped Lock/Dim timeout values stay in the settings; check the Idle timeouts
+after restarting.
 
 ## Requirements
 
@@ -63,8 +67,10 @@ serpantinum plugin link .
 
 ## Permissions
 
-- `shell-settings` — reads the idle settings and, once on first start, writes
-  the swapped Lock/Dim timeout values when migrating from the old order.
+- `shell-settings` — required: reads the idle settings and, once on first
+  start, writes the swapped Lock/Dim timeout values when migrating from the old
+  order. Without this permission the plugin leaves the Idle service and tab
+  untouched.
 
 ## How it works
 
@@ -74,9 +80,11 @@ serpantinum plugin link .
 - It follows the Idle settings tab when it is loaded, reorders its action list,
   patches the order notice and updates each card's validity badge for the new
   order.
-- If the `shell-settings` permission is not granted, the plugin still patches
-  the runtime order for the current configuration, but cannot perform the
-  one-time timeout swap.
+- Without the `shell-settings` permission the plugin does nothing to the Idle
+  service or tab, so the user's idle settings keep working unchanged.
+- After disabling the plugin, restart the shell to restore the stock Idle
+  action bindings; a notification reminds you and the README notes that the
+  swapped Lock/Dim timeouts remain.
 
 ## Credits and license
 
