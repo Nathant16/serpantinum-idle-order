@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "nathant.idle-order",
+  "name": "Idle action order",
+  "version": "1.0.0",
+  "description": "Puts the idle pipeline in Lock Session → Dim Screen → Display Off (DPMS) → System Suspend order, in the Idle settings list and at runtime.",
+  "authors": [
+    "Nathant"
+  ],
+  "license": "AGPL-3.0-or-later",
+  "homepage": "https://github.com/Nathant16/serpantinum-idle-order",
+  "tags": [
+    "idle",
+    "lock",
+    "dim",
+    "dpms",
+    "suspend",
+    "power"
+  ],
+  "serpantinum": ">=2.8.0",
+  "api": 1,
+  "icon": "󰒲",
+  "i18n": "i18n",
+  "main": "Main.qml",
+  "permissions": [
+    "shell-settings"
+  ]
+}

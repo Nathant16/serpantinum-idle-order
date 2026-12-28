@@ -1,0 +1,9 @@
+{
+  "name": "Idle action order",
+  "description": "Reorder the idle actions to Lock Session, Dim Screen, Display Off (DPMS), System Suspend, in the settings list and in the runtime pipeline.",
+  "pipeline_notice": "Order: {lock} < {dim} < {dpms} < {suspend}. Actions violating this order are excluded.",
+  "action_lock": "Lock Session",
+  "action_dim": "Dim Screen",
+  "action_dpms": "Display Off (DPMS)",
+  "action_suspend": "System Suspend"
+}
